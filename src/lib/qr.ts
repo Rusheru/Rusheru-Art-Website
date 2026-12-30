@@ -5,7 +5,7 @@ export const EXISTING_INDEPENDENT_QR_URL = 'https://rusheru.github.io/My-qr-code
 export function buildCertificateVerifyUrl(certificateNo: string, baseUrl?: string): string {
   const originBase =
     baseUrl?.replace(/\/$/, '') ||
-    (typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname.replace(/\/$/, '')}` : 'https://rusheru.github.io/Rusheru-Art-Website');
+    (typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname.replace(/\/$/, '')}` : 'https://rusherustudio.vercel.app');
   const encoded = encodeURIComponent(certificateNo.trim().toUpperCase());
   return `${originBase}/?cert=${encoded}#verify`;
 }

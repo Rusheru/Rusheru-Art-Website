@@ -114,7 +114,7 @@ export function AdminCmsView({
   });
 
   // Independent Client QR Config (Rusheru/My-qr-code)
-  const [deployBaseUrl, setDeployBaseUrl] = useState('https://rusheru.github.io/Rusheru-Art-Website');
+  const [deployBaseUrl, setDeployBaseUrl] = useState('https://rusherustudio.vercel.app');
   const [independentTargetCert, setIndependentTargetCert] = useState('');
 
   const persistIndependentQrMap = useCallback((nextMap: Record<string, boolean>) => {
