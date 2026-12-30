@@ -216,8 +216,8 @@ export function PaperSheetFace({
               }),
           background: darkSheet
             ? 'linear-gradient(180deg, #434652 0%, #2E303A 50%, #1F2028 100%)'
-            : 'linear-gradient(180deg, #FFFFFF 0%, #F4F1E8 48%, #DDD8CC 100%)',
-          boxShadow: darkSheet ? '0 0 2px rgba(0,0,0,0.45)' : '0 0 2px rgba(255,255,255,0.65)',
+            : 'linear-gradient(180deg, #EDE9DF 0%, #E3DEC9 48%, #CFC9BA 100%)',
+          boxShadow: darkSheet ? '0 0 2px rgba(0,0,0,0.45)' : '0 0 2px rgba(20,20,22,0.18)',
           borderRadius: '2px',
         }}
       />

@@ -185,14 +185,14 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
     const isDesktop = vw >= 960;
     const isTablet = vw >= 600 && vw < 960;
 
-    // Reserve room for LiquidGlassDock + Paper header + 45px 3D floor shadow + white bottom dock
-    const maxBookH = clamp(Math.floor(vh - (isDesktop ? 315 : 325)), 215, 395);
-    const fan = isDesktop ? 28 : isTablet ? 20 : 14;
-    const sideReserve = isDesktop ? 220 : isTablet ? 120 : 44;
+    // Reserve room for LiquidGlassDock + Paper header + floor shadow + white bottom dock
+    const maxBookH = clamp(Math.floor(vh - (isDesktop ? 315 : 295)), 220, 395);
+    const fan = isDesktop ? 28 : isTablet ? 18 : 10;
+    const sideReserve = isDesktop ? 220 : isTablet ? 110 : 28;
 
     const maxWFromWidth = Math.floor((vw - sideReserve) / 2);
     const maxWFromHeight = Math.floor(maxBookH / 1.32);
-    const pw = clamp(Math.min(maxWFromWidth, maxWFromHeight), isDesktop ? 210 : 138, 305);
+    const pw = clamp(Math.min(maxWFromWidth, maxWFromHeight), isDesktop ? 210 : 148, 305);
     const ph = Math.round(pw * 1.32);
 
     const cw = clamp(
@@ -303,8 +303,26 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
   }, []);
 
   const isMobileBook = viewportSize.w < 768;
+  const restTilt = isMobileBook ? 0 : REST_TILT_DEG;
+  const lastTurnEndRef = useRef<number>(0);
 
-  // 2-Stage 3D Spine-Turn & Symmetric Butterfly Open Animation (instant smooth open on mobile)
+  // Preload active sketchbook images so 3D page turns never flicker or stall on iOS Safari
+  useEffect(() => {
+    if (!activeBook?.pages?.length) return;
+    const preloaded: HTMLImageElement[] = [];
+    for (const p of activeBook.pages) {
+      if (!p.image_url || isBlankPageUrl(p.image_url)) continue;
+      const img = new Image();
+      img.decoding = 'sync';
+      img.src = p.image_url;
+      preloaded.push(img);
+    }
+    return () => {
+      preloaded.length = 0;
+    };
+  }, [activeBook]);
+
+  // 2-Stage 3D Spine-Turn & Symmetric Butterfly Open Animation
   const triggerOpenBook = useCallback(
     (targetSpreadOverride?: number) => {
       if (!activeBook) return;
@@ -322,16 +340,10 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
       setActivePopover('none');
       setOpenSubView('book');
       setIsOpen(true);
-
-      if (isMobileBook) {
-        setOpenProgress(1);
-        return;
-      }
-
       setOpenProgress(0);
 
       const start = performance.now();
-      const duration = 520;
+      const duration = isMobileBook ? 420 : 540;
       const step = (now: number) => {
         const t = clamp((now - start) / duration, 0, 1);
         setOpenProgress(t);
@@ -347,7 +359,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
     [activeBook, spreads.length, isMobileBook],
   );
 
-  // Reverse 2-Stage 3D Butterfly-Close -> Spine-Turn back to Shelf (instant clean close on mobile)
+  // Reverse 2-Stage 3D Butterfly-Close -> Spine-Turn back to Shelf
   const triggerCloseBook = useCallback(() => {
     if (openRafRef.current) cancelAnimationFrame(openRafRef.current);
     if (turnRafRef.current) cancelAnimationFrame(turnRafRef.current);
@@ -356,15 +368,9 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
     setActivePopover('none');
     setOpenSubView('book');
 
-    if (isMobileBook) {
-      setOpenProgress(0);
-      setIsOpen(false);
-      return;
-    }
-
     const startVal = openProgress > 0.02 ? openProgress : 1;
     const start = performance.now();
-    const duration = 440;
+    const duration = isMobileBook ? 360 : 440;
     const step = (now: number) => {
       const t = clamp((now - start) / duration, 0, 1);
       const val = startVal * (1 - t);
@@ -417,6 +423,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
           turnRafRef.current = requestAnimationFrame(step);
         } else {
           turnRafRef.current = null;
+          lastTurnEndRef.current = performance.now();
           if (complete) {
             setSpreadIdx((prev) =>
               dir === 'forward'
@@ -447,14 +454,16 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
   }, [spreadIdx, turnDir, isOpen, openProgress, animateTurnWithSpring]);
 
   const flipNext = useCallback(() => {
-    if (!isOpen || openProgress < 0.98 || turnDir !== 'none' || openSubView !== 'book') return;
+    if (!isOpen || openProgress < 0.98 || turnDir !== 'none' || turnRafRef.current !== null || openSubView !== 'book') return;
+    if (performance.now() - lastTurnEndRef.current < 90) return;
     if (spreadIdx >= spreads.length - 1) return;
     setActivePopover('none');
     animateTurnWithSpring('forward', 0, true, 0.85);
   }, [isOpen, openProgress, turnDir, openSubView, spreadIdx, spreads.length, animateTurnWithSpring]);
 
   const flipPrev = useCallback(() => {
-    if (!isOpen || openProgress < 0.98 || turnDir !== 'none' || openSubView !== 'book') return;
+    if (!isOpen || openProgress < 0.98 || turnDir !== 'none' || turnRafRef.current !== null || openSubView !== 'book') return;
+    if (performance.now() - lastTurnEndRef.current < 90) return;
     if (spreadIdx <= 0) return;
     setActivePopover('none');
     animateTurnWithSpring('backward', 0, true, 0.85);
@@ -462,7 +471,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
 
   const flipToSpread = useCallback(
     (targetIdx: number) => {
-      if (!isOpen || openProgress < 0.98 || turnDir !== 'none') return;
+      if (!isOpen || openProgress < 0.98 || turnDir !== 'none' || turnRafRef.current !== null) return;
       const clamped = clamp(targetIdx, 0, spreads.length - 1);
       if (clamped === spreadIdx) return;
       setActivePopover('none');
@@ -641,7 +650,8 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
   const handleBookPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (openProgress < 0.99 || openSubView !== 'book' || crumplingPage) return;
     if (turnRafRef.current) return;
-    if ((e.target as HTMLElement).closest('button')) return;
+    const targetEl = e.target as HTMLElement;
+    if (targetEl.closest('button') || targetEl.closest('[data-fan-sheet="true"]')) return;
     setActivePopover('none');
     pendingFlipTargetRef.current = null;
 
@@ -1499,71 +1509,6 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
             })}
           </div>
         </div>
-      ) : isMobileBook ? (
-        /* -------------------------------------------------------------------
-           MOBILE GLITCH-FREE 2D HARDWARE-ACCELERATED SPREAD VIEWER
-           (Zero preserve-3d / zero Safari z-fighting / zero white center seam)
-           ------------------------------------------------------------------- */
-        <div
-          className="relative z-10 w-full flex-1 flex flex-col items-center justify-center gap-3 py-2"
-          style={{ touchAction: 'none' }}
-          onPointerDown={handleBookPointerDown}
-          onPointerMove={handleBookPointerMove}
-          onPointerUp={handleBookPointerUp}
-          onPointerCancel={handleBookPointerUp}
-        >
-          <div
-            className="relative overflow-hidden rounded-[18px] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.42)]"
-            style={{
-              width: Math.min(viewportSize.w - 16, 460),
-              height: Math.round((Math.min(viewportSize.w - 16, 460) / 2) * 1.32),
-              backgroundColor: activePalette.boardRimColor,
-              padding: 3,
-            }}
-          >
-            <div
-              className="w-full h-full grid grid-cols-2 rounded-[15px] overflow-hidden"
-              style={{
-                transform:
-                  isTurning
-                    ? `translate3d(${(turnDir === 'forward' ? -turnProgress * 36 : turnProgress * 36).toFixed(1)}px, 0, 0)`
-                    : 'translate3d(0, 0, 0)',
-                opacity: isTurning ? Math.max(0.45, 1 - turnProgress * 0.45) : 1,
-              }}
-            >
-              <div className="w-full h-full overflow-hidden" onDoubleClick={() => setZoomSide('left')}>
-                <PaperSheetFace page={currentSpread.left} side="left" paperTone={paperStock} compact />
-              </div>
-              <div className="w-full h-full overflow-hidden" onDoubleClick={() => setZoomSide('right')}>
-                <PaperSheetFace page={currentSpread.right} side="right" paperTone={paperStock} compact />
-              </div>
-            </div>
-          </div>
-
-          {spreads.length > 1 && (
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                disabled={spreadIdx <= 0 || isTurning}
-                onClick={flipPrev}
-                className="ios-btn-glass !min-h-[38px] !px-4 text-xs"
-              >
-                Prev
-              </button>
-              <span className="text-xs font-medium text-[var(--ink-secondary)] tabular-nums">
-                {spreadIdx + 1} / {spreads.length}
-              </span>
-              <button
-                type="button"
-                disabled={spreadIdx >= spreads.length - 1 || isTurning}
-                onClick={flipNext}
-                className="ios-btn-glass !min-h-[38px] !px-4 text-xs"
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </div>
       ) : (
         /* -------------------------------------------------------------------
            STATE B & STAGE 2: SYMMETRIC BUTTERFLY OPEN + 3D ACCORDION BOOK (/\)
@@ -1577,7 +1522,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
           onPointerCancel={handleBookPointerUp}
           onWheel={handleBookWheel}
         >
-          {/* Dynamic 3D Floor Shadow (Stepped Fan Stairs + Live Triangular Ridge Spike!) */}
+          {/* Dynamic 3D Floor Shadow (Lightweight on Mobile, Full Stepped SVG on Desktop) */}
           <PaperDeskShadow
             openProgress={openProgress}
             pageW={pageW}
@@ -1589,6 +1534,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
             rightFanCount={Math.round(rightEffectiveCount)}
             ridgePeakX={isTurning ? fold.ridgePeakX : 0}
             ridgeLiftRatio={isTurning ? fold.ridgeLiftRatio : 0}
+            lightweight={isMobileBook}
           />
 
           {/* 3D Origami Paper-Ball Crumple Overlay on Page Delete */}
@@ -1608,6 +1554,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
           >
             {/* ===============================================================
                 LEFT BUTTERFLY WING (Hardcover Rim + Left Fan Stack + A.left)
+                Flattened transform when fully open to avoid iOS Safari nested preserve-3d bugs
                 =============================================================== */}
             <div
               style={{
@@ -1618,7 +1565,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                 height: pageH,
                 transformOrigin: 'right center',
                 transformStyle: 'preserve-3d',
-                transform: `rotateY(${wingOpenAngle.toFixed(2)}deg)`,
+                transform: wingOpenAngle > 0.05 ? `rotateY(${wingOpenAngle.toFixed(2)}deg)` : 'none',
               }}
             >
               {/* LEFT HARDCOVER BINDING BOARD RIM (Visible on Spread 1, matching Paper!) */}
@@ -1636,7 +1583,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                     backgroundColor: activePalette.boardRimColor,
                     opacity: leftRimOpacity,
                     transformOrigin: 'right center',
-                    transform: `translate3d(${(isTurning ? fold.xA : 0).toFixed(1)}px, 0, -18px) rotateY(${REST_TILT_DEG}deg)`,
+                    transform: `translate3d(${(isTurning ? fold.xA : 0).toFixed(1)}px, 0, -24px) rotateY(${restTilt}deg)`,
                     boxShadow:
                       'inset 2px 0 0 rgba(255,255,255,0.28), inset 0 -2px 0 rgba(0,0,0,0.22)',
                   }}
@@ -1648,10 +1595,11 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                 const effDepth = depth * fanBloom;
                 const scale = Math.max(0.86, 1 - Math.max(0, effDepth - 0.85) * 0.022);
                 const shiftX = -effDepth * fanStep;
-                const shiftZ = -6 - effDepth * 6;
+                const shiftZ = -16 - effDepth * 10;
                 return (
                   <div
                     key={`left-fan-${spread.index}`}
+                    data-fan-sheet="true"
                     onClick={(e) => {
                       e.stopPropagation();
                       flipToSpread(spread.index);
@@ -1660,12 +1608,12 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                       position: 'absolute',
                       top: 0,
                       left: 0,
-                      width: pageW + 0.75,
+                      width: pageW + 1,
                       height: pageH,
                       transformOrigin: 'right center',
                       WebkitBackfaceVisibility: 'hidden',
                       backfaceVisibility: 'hidden',
-                      transform: `translate3d(${shiftX.toFixed(1)}px, 0, ${shiftZ.toFixed(1)}px) scale(${scale.toFixed(4)}) rotateY(${REST_TILT_DEG}deg)`,
+                      transform: `translate3d(${shiftX.toFixed(1)}px, 0, ${shiftZ.toFixed(1)}px) scale(${scale.toFixed(4)}) rotateY(${restTilt}deg)`,
                       cursor: 'pointer',
                     }}
                   >
@@ -1680,19 +1628,19 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                 );
               })}
 
-              {/* ACTIVE LEFT BASE PANEL (spreadA.left — Level height across turns!) */}
+              {/* ACTIVE LEFT BASE PANEL (spreadA.left — Sealed center seam, level height!) */}
               <div
                 onDoubleClick={() => setZoomSide('left')}
                 style={{
                   position: 'absolute',
                   top: 0,
                   left: 0,
-                  width: pageW + 0.75,
+                  width: pageW + 1,
                   height: pageH,
                   transformOrigin: 'right center',
                   WebkitBackfaceVisibility: 'hidden',
                   backfaceVisibility: 'hidden',
-                  transform: `translate3d(${(isTurning ? fold.xA : 0).toFixed(1)}px, 0, ${(isTurning ? -3 - canonicalP * 5 : 0).toFixed(2)}px) rotateY(${REST_TILT_DEG}deg)`,
+                  transform: `translate3d(${(isTurning ? fold.xA : 0).toFixed(1)}px, 0, ${(isTurning ? -4 - canonicalP * 6 : 0).toFixed(2)}px) rotateY(${restTilt}deg)`,
                 }}
               >
                 <PaperSheetFace
@@ -1708,6 +1656,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
 
             {/* ===============================================================
                 RIGHT BUTTERFLY WING (Hardcover Rim + Right Fan Stack + B.right or A.right)
+                Flattened transform when fully open to avoid iOS Safari nested preserve-3d bugs
                 =============================================================== */}
             <div
               style={{
@@ -1718,7 +1667,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                 height: pageH,
                 transformOrigin: 'left center',
                 transformStyle: 'preserve-3d',
-                transform: `rotateY(${(-wingOpenAngle).toFixed(2)}deg)`,
+                transform: wingOpenAngle > 0.05 ? `rotateY(${(-wingOpenAngle).toFixed(2)}deg)` : 'none',
               }}
             >
               {/* RIGHT HARDCOVER BINDING BOARD RIM (Visible on Last Spread, matching Paper!) */}
@@ -1736,7 +1685,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                     backgroundColor: activePalette.boardRimColor,
                     opacity: rightRimOpacity,
                     transformOrigin: 'left center',
-                    transform: `translate3d(${(isTurning ? fold.xB : 0).toFixed(1)}px, 0, -18px) rotateY(${-REST_TILT_DEG}deg)`,
+                    transform: `translate3d(${(isTurning ? fold.xB : 0).toFixed(1)}px, 0, -24px) rotateY(${-restTilt}deg)`,
                     boxShadow:
                       'inset -2px 0 0 rgba(255,255,255,0.28), inset 0 -2px 0 rgba(0,0,0,0.22)',
                   }}
@@ -1748,10 +1697,11 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                 const effDepth = depth * fanBloom;
                 const scale = Math.max(0.86, 1 - Math.max(0, effDepth - 0.85) * 0.022);
                 const shiftX = effDepth * fanStep;
-                const shiftZ = -6 - effDepth * 6;
+                const shiftZ = -16 - effDepth * 10;
                 return (
                   <div
                     key={`right-fan-${spread.index}`}
+                    data-fan-sheet="true"
                     onClick={(e) => {
                       e.stopPropagation();
                       flipToSpread(spread.index);
@@ -1759,13 +1709,13 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                     style={{
                       position: 'absolute',
                       top: 0,
-                      left: 0,
-                      width: pageW,
+                      left: -0.5,
+                      width: pageW + 1,
                       height: pageH,
                       transformOrigin: 'left center',
                       WebkitBackfaceVisibility: 'hidden',
                       backfaceVisibility: 'hidden',
-                      transform: `translate3d(${shiftX.toFixed(1)}px, 0, ${shiftZ.toFixed(1)}px) scale(${scale.toFixed(4)}) rotateY(${-REST_TILT_DEG}deg)`,
+                      transform: `translate3d(${shiftX.toFixed(1)}px, 0, ${shiftZ.toFixed(1)}px) scale(${scale.toFixed(4)}) rotateY(${-restTilt}deg)`,
                       cursor: 'pointer',
                     }}
                   >
@@ -1788,16 +1738,16 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                 style={{
                   position: 'absolute',
                   top: 0,
-                  left: 0,
-                  width: pageW,
+                  left: -0.5,
+                  width: pageW + 1,
                   height: pageH,
                   transformOrigin: 'left center',
                   WebkitBackfaceVisibility: 'hidden',
                   backfaceVisibility: 'hidden',
                   transform:
                     isTurning && spreadB
-                      ? `translate3d(${fold.xB.toFixed(1)}px, 0, ${(-3 - (1 - canonicalP) * 5).toFixed(2)}px) rotateY(${-REST_TILT_DEG}deg)`
-                      : `translate3d(0, 0, 0) rotateY(${-REST_TILT_DEG}deg)`,
+                      ? `translate3d(${fold.xB.toFixed(1)}px, 0, ${(-4 - (1 - canonicalP) * 6).toFixed(2)}px) rotateY(${-restTilt}deg)`
+                      : `translate3d(0, 0, 0) rotateY(${-restTilt}deg)`,
                 }}
               >
                 <PaperSheetFace
@@ -1813,9 +1763,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
 
             {/* ===============================================================
                 COUPLED 3D ACCORDION TENT-FOLD RIDGE (/\) PANELS (Active Turning)
-                - A.right hinges at xA, rotates 0 -> -90deg toward camera (+Z)
-                - B.left  hinges at xB, rotates +90 -> 0deg down from camera (+Z)
-                - Locked edge-to-edge across p in [0.28, 0.72] with 3.5px paper edges!
+                - Clean +6px Z separation from base pages eliminates iOS Safari z-fighting
                 =============================================================== */}
             {isTurning && spreadB && fold.showARight && (
               <div
@@ -1824,14 +1772,14 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                 style={{
                   position: 'absolute',
                   top: 0,
-                  left: pageW,
-                  width: pageW,
+                  left: pageW - 0.5,
+                  width: pageW + 1,
                   height: pageH,
                   transformOrigin: 'left center',
-                  transformStyle: 'preserve-3d',
+                  transformStyle: isMobileBook ? 'flat' : 'preserve-3d',
                   WebkitBackfaceVisibility: 'hidden',
                   backfaceVisibility: 'hidden',
-                  transform: `translate3d(${fold.xA.toFixed(1)}px, 0, 4px) rotateY(${(-fold.thetaA).toFixed(2)}deg)`,
+                  transform: `translate3d(${fold.xA.toFixed(1)}px, 0, 6px) rotateY(${(-fold.thetaA).toFixed(2)}deg)`,
                 }}
               >
                 <PaperSheetFace
@@ -1839,7 +1787,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                   side="right"
                   paperTone={paperStock}
                   slopeShade={fold.shadeARight}
-                  showThicknessEdge
+                  showThicknessEdge={!isMobileBook}
                 />
               </div>
             )}
@@ -1852,13 +1800,13 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                   position: 'absolute',
                   top: 0,
                   left: 0,
-                  width: pageW + 0.75,
+                  width: pageW + 1,
                   height: pageH,
                   transformOrigin: 'right center',
-                  transformStyle: 'preserve-3d',
+                  transformStyle: isMobileBook ? 'flat' : 'preserve-3d',
                   WebkitBackfaceVisibility: 'hidden',
                   backfaceVisibility: 'hidden',
-                  transform: `translate3d(${fold.xB.toFixed(1)}px, 0, 4px) rotateY(${fold.thetaB.toFixed(2)}deg)`,
+                  transform: `translate3d(${fold.xB.toFixed(1)}px, 0, 6px) rotateY(${fold.thetaB.toFixed(2)}deg)`,
                 }}
               >
                 <PaperSheetFace
@@ -1866,7 +1814,7 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                   side="left"
                   paperTone={paperStock}
                   slopeShade={fold.shadeBLeft}
-                  showThicknessEdge
+                  showThicknessEdge={!isMobileBook}
                 />
               </div>
             )}

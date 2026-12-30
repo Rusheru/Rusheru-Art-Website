@@ -24,6 +24,7 @@ interface PaperDeskShadowProps {
   rightFanCount: number;
   ridgePeakX: number;
   ridgeLiftRatio: number;
+  lightweight?: boolean;
 }
 
 export function PaperDeskShadow({
@@ -37,8 +38,27 @@ export function PaperDeskShadow({
   rightFanCount,
   ridgePeakX,
   ridgeLiftRatio,
+  lightweight = false,
 }: PaperDeskShadowProps) {
   const totalW = pageW * 2;
+
+  // Lightweight GPU-friendly desk shadow for mobile (avoids heavy SVG feGaussianBlur)
+  if (lightweight && openProgress >= 0.995) {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2"
+        style={{
+          width: totalW + Math.min(3, leftFanCount + rightFanCount) * Math.max(6, fanStep * 0.6),
+          height: pageH - 8,
+          transform: 'translate(-50%, -50%) translate3d(0, 18px, 0)',
+          borderRadius: '20px',
+          background: 'rgba(10, 12, 24, 0.34)',
+          boxShadow: '0 18px 34px rgba(10, 12, 24, 0.36)',
+        }}
+      />
+    );
+  }
 
   // Stage 1 & Stage 2 Opening/Closing Shadow Morph
   if (openProgress < 0.995) {
