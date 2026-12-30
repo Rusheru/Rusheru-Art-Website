@@ -88,6 +88,9 @@ export function PaperSheetFace({
         borderRadius: radius,
         backgroundColor: bg,
         boxShadow: cardShadow,
+        WebkitBackfaceVisibility: 'hidden',
+        backfaceVisibility: 'hidden',
+        transform: 'translateZ(0)',
       }}
     >
       {hasArtwork && page?.image_url ? (
@@ -96,7 +99,7 @@ export function PaperSheetFace({
             src={page.image_url}
             alt={page.title || `Sketchbook page ${page.page_number}`}
             draggable={false}
-            decoding="async"
+            decoding="sync"
             data-pin-nopin="true"
             className="absolute top-0 h-full object-cover pointer-events-none select-none"
             style={{
@@ -104,6 +107,9 @@ export function PaperSheetFace({
               maxWidth: 'none',
               left: layoutMode === 'spread-left' ? '0%' : '-100%',
               objectPosition: cropPos,
+              WebkitBackfaceVisibility: 'hidden',
+              backfaceVisibility: 'hidden',
+              transform: 'translateZ(0)',
             }}
           />
         ) : (
@@ -111,17 +117,25 @@ export function PaperSheetFace({
             className={`w-full h-full flex items-center justify-center pointer-events-none select-none ${
               fit === 'contain' ? 'p-3 sm:p-5' : ''
             }`}
-            style={{ backgroundColor: bg }}
+            style={{
+              backgroundColor: bg,
+              WebkitBackfaceVisibility: 'hidden',
+              backfaceVisibility: 'hidden',
+              transform: 'translateZ(0)',
+            }}
           >
             <img
               src={page.image_url}
               alt={page.title || `Sketchbook page ${page.page_number}`}
               draggable={false}
-              decoding="async"
+              decoding="sync"
               data-pin-nopin="true"
               className="w-full h-full object-contain pointer-events-none select-none"
               style={{
                 objectPosition: cropPos,
+                WebkitBackfaceVisibility: 'hidden',
+                backfaceVisibility: 'hidden',
+                transform: 'translateZ(0)',
               }}
             />
           </div>

@@ -1576,6 +1576,8 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                       width: pageW + 0.75,
                       height: pageH,
                       transformOrigin: 'right center',
+                      WebkitBackfaceVisibility: 'hidden',
+                      backfaceVisibility: 'hidden',
                       transform: `translate3d(${shiftX.toFixed(1)}px, 0, ${shiftZ.toFixed(1)}px) scale(${scale.toFixed(4)}) rotateY(${REST_TILT_DEG}deg)`,
                       cursor: 'pointer',
                     }}
@@ -1601,7 +1603,9 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                   width: pageW + 0.75,
                   height: pageH,
                   transformOrigin: 'right center',
-                  transform: `translate3d(${(isTurning ? fold.xA : 0).toFixed(1)}px, 0, ${(isTurning ? -canonicalP * 5 : 0).toFixed(2)}px) rotateY(${REST_TILT_DEG}deg)`,
+                  WebkitBackfaceVisibility: 'hidden',
+                  backfaceVisibility: 'hidden',
+                  transform: `translate3d(${(isTurning ? fold.xA : 0).toFixed(1)}px, 0, ${(isTurning ? -3 - canonicalP * 5 : 0).toFixed(2)}px) rotateY(${REST_TILT_DEG}deg)`,
                 }}
               >
                 <PaperSheetFace
@@ -1672,6 +1676,8 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                       width: pageW,
                       height: pageH,
                       transformOrigin: 'left center',
+                      WebkitBackfaceVisibility: 'hidden',
+                      backfaceVisibility: 'hidden',
                       transform: `translate3d(${shiftX.toFixed(1)}px, 0, ${shiftZ.toFixed(1)}px) scale(${scale.toFixed(4)}) rotateY(${-REST_TILT_DEG}deg)`,
                       cursor: 'pointer',
                     }}
@@ -1713,7 +1719,9 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                       width: pageW,
                       height: pageH,
                       transformOrigin: 'left center',
-                      transform: `translate3d(${fold.xB.toFixed(1)}px, 0, ${(-(1 - canonicalP) * 5).toFixed(2)}px) rotateY(${-REST_TILT_DEG}deg)`,
+                      WebkitBackfaceVisibility: 'hidden',
+                      backfaceVisibility: 'hidden',
+                      transform: `translate3d(${fold.xB.toFixed(1)}px, 0, ${(-3 - (1 - canonicalP) * 5).toFixed(2)}px) rotateY(${-REST_TILT_DEG}deg)`,
                     }}
                   >
                     <PaperSheetFace
@@ -1747,7 +1755,9 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                   height: pageH,
                   transformOrigin: 'left center',
                   transformStyle: 'preserve-3d',
-                  transform: `translate3d(${fold.xA.toFixed(1)}px, 0, 1.5px) rotateY(${(-fold.thetaA).toFixed(2)}deg)`,
+                  WebkitBackfaceVisibility: 'hidden',
+                  backfaceVisibility: 'hidden',
+                  transform: `translate3d(${fold.xA.toFixed(1)}px, 0, 4px) rotateY(${(-fold.thetaA).toFixed(2)}deg)`,
                 }}
               >
                 <PaperSheetFace
@@ -1772,7 +1782,9 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                   height: pageH,
                   transformOrigin: 'right center',
                   transformStyle: 'preserve-3d',
-                  transform: `translate3d(${fold.xB.toFixed(1)}px, 0, 1.5px) rotateY(${fold.thetaB.toFixed(2)}deg)`,
+                  WebkitBackfaceVisibility: 'hidden',
+                  backfaceVisibility: 'hidden',
+                  transform: `translate3d(${fold.xB.toFixed(1)}px, 0, 4px) rotateY(${fold.thetaB.toFixed(2)}deg)`,
                 }}
               >
                 <PaperSheetFace
