@@ -103,12 +103,12 @@ export function PaperSheetFace({
             draggable={false}
             decoding="sync"
             data-pin-nopin="true"
-            className="absolute top-0 h-full object-cover pointer-events-none select-none"
+            className="absolute top-0 h-full object-contain pointer-events-none select-none"
             style={{
               width: '200%',
               maxWidth: 'none',
               left: layoutMode === 'spread-left' ? '0%' : '-100%',
-              objectPosition: cropPos,
+              objectPosition: 'center center',
             }}
           />
         ) : (
