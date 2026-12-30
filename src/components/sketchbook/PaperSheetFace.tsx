@@ -97,6 +97,7 @@ export function PaperSheetFace({
       {hasArtwork && page?.image_url ? (
         layoutMode === 'spread-left' || layoutMode === 'spread-right' ? (
           <img
+            key={page.id || page.image_url}
             src={page.image_url}
             alt={page.title || `Sketchbook page ${page.page_number}`}
             draggable={false}
@@ -118,6 +119,7 @@ export function PaperSheetFace({
             style={{ backgroundColor: bg }}
           >
             <img
+              key={page.id || page.image_url}
               src={page.image_url}
               alt={page.title || `Sketchbook page ${page.page_number}`}
               draggable={false}

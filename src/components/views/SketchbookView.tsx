@@ -1509,6 +1509,152 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
             })}
           </div>
         </div>
+      ) : isMobileBook ? (
+        /* -------------------------------------------------------------------
+           MOBILE 3D PAGE-FLIP SKETCHBOOK
+           Single 2-sided 3D turning leaf (0deg -> -180deg) over stable base pages:
+           - Real 3D page turn on iPhone & Android
+           - Zero mid-flip mount/unmount, zero z-fighting, zero center seam
+           ------------------------------------------------------------------- */
+        <div
+          className="paper-book-scene relative z-10 w-full flex-1 flex items-center justify-center py-2"
+          style={{ minHeight: pageH + 44, touchAction: 'none' }}
+          onPointerDown={handleBookPointerDown}
+          onPointerMove={handleBookPointerMove}
+          onPointerUp={handleBookPointerUp}
+          onPointerCancel={handleBookPointerUp}
+        >
+          {/* Hardcover outer frame + lightweight shadow */}
+          <div
+            className="relative"
+            style={{
+              width: pageW * 2,
+              height: pageH,
+              transformStyle: 'preserve-3d',
+            }}
+          >
+            {/* Subtle page stack thickness cues on left & right */}
+            {spreadIdx > 0 && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[4px] bottom-[4px] -left-[5px] w-[5px] rounded-l-[6px]"
+                style={{
+                  background: 'linear-gradient(90deg, #CFC9BA 0%, #ECE8DE 100%)',
+                  boxShadow: '-2px 4px 10px rgba(10,12,24,0.2)',
+                }}
+              />
+            )}
+            {spreadIdx < spreads.length - 1 && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[4px] bottom-[4px] -right-[5px] w-[5px] rounded-r-[6px]"
+                style={{
+                  background: 'linear-gradient(270deg, #CFC9BA 0%, #ECE8DE 100%)',
+                  boxShadow: '2px 4px 10px rgba(10,12,24,0.2)',
+                }}
+              />
+            )}
+
+            {/* Base Left Page */}
+            <div
+              onDoubleClick={() => {
+                if (!isTurning) setZoomSide('left');
+              }}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: pageW + 0.5,
+                height: pageH,
+                transform: 'translate3d(0, 0, 0)',
+              }}
+            >
+              <PaperSheetFace
+                page={isTurning && spreadB ? spreadA.left : currentSpread.left}
+                side="left"
+                paperTone={paperStock}
+                compact
+              />
+            </div>
+
+            {/* Base Right Page */}
+            <div
+              onDoubleClick={() => {
+                if (!isTurning) setZoomSide('right');
+              }}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: pageW - 0.5,
+                width: pageW + 0.5,
+                height: pageH,
+                transform: 'translate3d(0, 0, 0)',
+              }}
+            >
+              <PaperSheetFace
+                page={isTurning && spreadB ? spreadB.right : currentSpread.right}
+                side="right"
+                paperTone={paperStock}
+                compact
+              />
+            </div>
+
+            {/* Single 2-Sided 3D Turning Leaf (0deg -> -180deg around center spine) */}
+            {isTurning && spreadB && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: pageW - 0.5,
+                  width: pageW + 0.5,
+                  height: pageH,
+                  transformOrigin: 'left center',
+                  transformStyle: 'preserve-3d',
+                  transform: `translate3d(0, 0, 2px) rotateY(${(-canonicalP * 180).toFixed(2)}deg)`,
+                }}
+              >
+                {/* Front Face (spreadA.right) */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    WebkitBackfaceVisibility: 'hidden',
+                    backfaceVisibility: 'hidden',
+                  }}
+                >
+                  <PaperSheetFace
+                    page={spreadA.right}
+                    side="right"
+                    paperTone={paperStock}
+                    slopeShade={Math.sin(canonicalP * Math.PI) * 0.22}
+                    compact
+                  />
+                </div>
+
+                {/* Back Face (spreadB.left, rotated 180deg) */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    WebkitBackfaceVisibility: 'hidden',
+                    backfaceVisibility: 'hidden',
+                    transform: 'rotateY(180deg)',
+                  }}
+                >
+                  <PaperSheetFace
+                    page={spreadB.left}
+                    side="left"
+                    paperTone={paperStock}
+                    slopeShade={Math.sin(canonicalP * Math.PI) * 0.22}
+                    compact
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       ) : (
         /* -------------------------------------------------------------------
            STATE B & STAGE 2: SYMMETRIC BUTTERFLY OPEN + 3D ACCORDION BOOK (/\)
