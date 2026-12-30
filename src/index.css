@@ -1,0 +1,329 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    background-color: var(--bg-ground);
+    color: var(--ink-primary);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--bg-ground);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+    line-height: 1.55;
+  }
+
+  ::selection {
+    background: var(--accent-gold-soft);
+    color: var(--ink-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-coa {
+  font-family: var(--font-coa);
+}
+
+/* ==========================================================================
+   iOS Liquid Glass Surface Primitives (Navigation, Controls, Sheets)
+   ========================================================================== */
+
+.liquid-glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular-top),
+    inset 0 0 0 0.5px var(--glass-specular-edge),
+    var(--glass-shadow);
+}
+
+.liquid-glass-strong {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular-top),
+    inset 0 0 0 0.5px var(--glass-specular-edge),
+    var(--glass-shadow-float);
+}
+
+.liquid-glass-pill {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular-top),
+    inset 0 -1px 0 var(--glass-specular-edge),
+    var(--glass-shadow-float);
+  border-radius: var(--radius-pill);
+}
+
+/* Archival Opaque Mat — Artworks NEVER sit behind blur */
+.archival-mat {
+  background: var(--paper-mat);
+  border: 1px solid var(--paper-mat-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Interactive Control Primitives (min 44px touch target) */
+.ios-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--pill-active-bg);
+  color: var(--pill-active-ink);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 180ms var(--ease-ios), opacity 180ms ease, box-shadow 180ms ease;
+}
+
+.ios-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.ios-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ios-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ios-btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.15rem;
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg-strong);
+  color: var(--ink-primary);
+  font-weight: 500;
+  font-size: 0.9375rem;
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-specular-top);
+  cursor: pointer;
+  transition: transform 180ms var(--ease-ios), background-color 180ms ease, border-color 180ms ease;
+}
+
+.ios-btn-glass:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.ios-btn-glass:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ios-btn-glass:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ios-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.95rem;
+  border-radius: var(--radius-control);
+  background: var(--input-bg);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.9375rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ios-input::placeholder {
+  color: var(--ink-muted);
+}
+
+.ios-input:focus {
+  outline: none;
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 3px var(--accent-gold-soft);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+/* Paper (iOS / iPad) 3D Accordion & Fanned-Pages Sketchbook Helpers */
+.paper-book-scene {
+  perspective: 1850px;
+  perspective-origin: 50% 48%;
+}
+
+.paper-fiber-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  mix-blend-mode: multiply;
+}
+
+.paper-spine-left {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 78%,
+    rgba(16, 18, 28, 0.03) 89%,
+    rgba(16, 18, 28, 0.09) 97%,
+    rgba(16, 18, 28, 0.16) 100%
+  );
+}
+
+.paper-spine-right {
+  background: linear-gradient(
+    270deg,
+    rgba(0, 0, 0, 0) 78%,
+    rgba(16, 18, 28, 0.025) 89%,
+    rgba(16, 18, 28, 0.08) 97%,
+    rgba(16, 18, 28, 0.14) 100%
+  );
+}
+
+.paper-circle-chrome {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  color: var(--ink-primary);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 var(--glass-specular-top), var(--glass-shadow);
+  cursor: pointer;
+  transition: transform 170ms var(--ease-ios), border-color 170ms ease, background-color 170ms ease;
+}
+
+.paper-circle-chrome:hover {
+  border-color: var(--ink-primary);
+  transform: scale(1.04);
+}
+
+.paper-circle-chrome:active {
+  transform: scale(0.95);
+}
+
+.paper-circle-chrome[data-active="true"] {
+  border: 2px solid var(--ink-primary);
+  background: var(--glass-bg-strong);
+  color: var(--ink-primary);
+}
+
+.paper-action-dot {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #1c1e26;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 12px 28px -8px rgba(8, 10, 22, 0.42), 0 3px 8px -2px rgba(8, 10, 22, 0.22);
+  cursor: pointer;
+  transition: transform 180ms var(--ease-ios), opacity 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.paper-action-dot:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.055);
+  background: #ffffff;
+  box-shadow: 0 16px 32px -8px rgba(8, 10, 22, 0.48), 0 4px 10px -2px rgba(8, 10, 22, 0.25);
+}
+
+.paper-action-dot:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.paper-action-dot:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* Accessibility fallbacks */
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass,
+  .liquid-glass-strong,
+  .liquid-glass-pill {
+    background: var(--bg-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

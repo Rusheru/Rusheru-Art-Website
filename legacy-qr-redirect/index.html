@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RUSHERU — Official Artwork Verification Redirect</title>
+    <!-- Update the URL below if you connect a custom domain -->
+    <meta http-equiv="refresh" content="0;url=https://rusheru.github.io/Rusheru-Art-Website/?source=qr#verify" />
+    <script>
+      (function () {
+        var NEW_SITE_BASE = 'https://rusheru.github.io/Rusheru-Art-Website';
+        var params = new URLSearchParams(window.location.search);
+        var cert = params.get('cert') || params.get('no');
+        var destination = cert
+          ? NEW_SITE_BASE + '/?cert=' + encodeURIComponent(cert) + '&source=qr#verify'
+          : NEW_SITE_BASE + '/?source=qr#verify';
+        window.location.replace(destination);
+      })();
+    </script>
+  </head>
+  <body style="font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background: #f4f1ea; color: #141416; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px;">
+    <main style="max-width: 420px; text-align: center;">
+      <h1 style="font-size: 1.25rem; margin-bottom: 8px;">RUSHERU Official Verification</h1>
+      <p style="font-size: 0.95rem; color: #4a4a52; margin-bottom: 20px;">
+        Redirecting you to the official RUSHERU Certificate of Authenticity verification portal...
+      </p>
+      <a
+        href="https://rusheru.github.io/Rusheru-Art-Website/?source=qr#verify"
+        style="display: inline-block; padding: 12px 24px; border-radius: 999px; background: #141416; color: #faf8f4; text-decoration: none; font-weight: 600;"
+      >
+        Open Verification Portal
+      </a>
+    </main>
+  </body>
+</html>
