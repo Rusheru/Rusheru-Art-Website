@@ -99,8 +99,8 @@ function drawAlignedSheetToCanvas(
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
   if (iw > 0 && ih > 0) {
-    // Base cover scale so zoom=1 nicely fills the paper frame
-    const baseScale = Math.max(targetW / iw, targetH / ih);
+    // Base contain scale so zoom=1 fits the entire drawing without cropping edges
+    const baseScale = Math.min(targetW / iw, targetH / ih);
     const drawW = iw * baseScale * sheet.zoom;
     const drawH = ih * baseScale * sheet.zoom;
 
@@ -497,17 +497,7 @@ export function SketchbookScanStudioModal({
   // Fit whole drawing inside paper without cropping edges
   const applyFitInside = () => {
     if (!activeSheet.src) return;
-    const img = loadedImgsRef.current.get(activeSheet.src);
-    if (!img) return;
-    const isTwoPage = layoutChoice === 'full-spread';
-    const targetW = isTwoPage ? 960 : 520;
-    const targetH = isTwoPage ? 624 : 676;
-    const iw = img.naturalWidth || img.width;
-    const ih = img.naturalHeight || img.height;
-    const coverScale = Math.max(targetW / iw, targetH / ih);
-    const containScale = Math.min(targetW / iw, targetH / ih);
-    const fitZoom = Math.max(0.4, Number((containScale / coverScale).toFixed(2)));
-    updateActiveSheet((prev) => ({ ...prev, zoom: fitZoom, panX: 0, panY: 0 }));
+    updateActiveSheet((prev) => ({ ...prev, zoom: 1, panX: 0, panY: 0 }));
   };
 
   // Split integer 90deg steps vs fine straighten (-45..+45)
@@ -681,7 +671,7 @@ export function SketchbookScanStudioModal({
           date_sketched: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
           notes: leftSheet.notes || null,
           page_bg: leftSheet.paperBg,
-          fit_mode: 'cover',
+          fit_mode: 'contain',
           crop_position: '50% 50%',
           layout_mode: 'single',
         });
@@ -713,7 +703,7 @@ export function SketchbookScanStudioModal({
                 medium: leftSheet.medium || 'Graphite on Vellum',
                 notes: leftSheet.notes || null,
                 page_bg: leftSheet.paperBg,
-                fit_mode: 'cover',
+                fit_mode: 'contain',
                 layout_mode: 'single',
               })
               .eq('id', currentSpreadPages.left.id);
@@ -727,7 +717,7 @@ export function SketchbookScanStudioModal({
               date_sketched: dateLabel,
               notes: leftSheet.notes || null,
               page_bg: leftSheet.paperBg,
-              fit_mode: 'cover',
+              fit_mode: 'contain',
               crop_position: '50% 50%',
               layout_mode: 'single',
             });
@@ -745,7 +735,7 @@ export function SketchbookScanStudioModal({
                 medium: rightSheet.medium || 'Graphite on Vellum',
                 notes: rightSheet.notes || null,
                 page_bg: rightSheet.paperBg,
-                fit_mode: 'cover',
+                fit_mode: 'contain',
                 layout_mode: 'single',
               })
               .eq('id', currentSpreadPages.right.id);
@@ -759,7 +749,7 @@ export function SketchbookScanStudioModal({
               date_sketched: dateLabel,
               notes: rightSheet.notes || null,
               page_bg: rightSheet.paperBg,
-              fit_mode: 'cover',
+              fit_mode: 'contain',
               crop_position: '50% 50%',
               layout_mode: 'single',
             });

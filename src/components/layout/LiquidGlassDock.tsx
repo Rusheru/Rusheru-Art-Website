@@ -146,9 +146,10 @@ export function LiquidGlassDock({
       {/* Mobile Bottom Floating iOS Liquid Glass Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none"
+        style={{ transform: 'translate3d(0, 0, 0)' }}
       >
-        <div className="liquid-glass-pill pointer-events-auto grid grid-cols-5 gap-0.5 p-1.5 max-w-md mx-auto">
+        <div className="liquid-glass-pill pointer-events-auto grid grid-cols-5 gap-1 p-1.5 max-w-md mx-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -158,19 +159,12 @@ export function LiquidGlassDock({
                 type="button"
                 onClick={() => onSelectTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className="relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full text-[11px] font-medium cursor-pointer"
+                className="relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full text-[11px] font-medium cursor-pointer touch-manipulation transition-colors duration-150 active:scale-95"
                 style={{
+                  background: isActive ? 'var(--pill-active-bg)' : 'transparent',
                   color: isActive ? 'var(--pill-active-ink)' : 'var(--ink-secondary)',
                 }}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="active-glass-pill-mobile"
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-full"
-                    style={{ background: 'var(--pill-active-bg)' }}
-                  />
-                )}
                 <Icon size={19} weight={isActive ? 'fill' : 'regular'} className="relative z-10" aria-hidden="true" />
                 <span className="relative z-10 leading-none">{item.shortLabel}</span>
               </button>

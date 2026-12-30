@@ -962,30 +962,32 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
   const fanBloom = showButterflyBook ? stage2T : 0;
   const wingOpenAngle = (1 - stage2T) * 84; // 84deg -> 0deg symmetric butterfly unfold
 
+  const maxVisibleFan = viewportSize.w < 640 ? 3 : MAX_VISIBLE_FAN;
+
   // Fanned stack arrays — strictly C1 continuous at p=0 and p=1
   const leftFanSpreads = useMemo(() => {
     const arr: Array<{ spread: SpreadPair; depth: number }> = [];
     const maxIdx = isTurning ? leftPairIdx - 1 : spreadIdx - 1;
-    const minIdx = Math.max(0, maxIdx - MAX_VISIBLE_FAN + 1);
+    const minIdx = Math.max(0, maxIdx - maxVisibleFan + 1);
     for (let s = minIdx; s <= maxIdx; s++) {
       const depth = isTurning ? leftPairIdx - s + canonicalP : spreadIdx - s;
       if (depth <= 0.01) continue;
       arr.push({ spread: spreads[s], depth });
     }
     return arr;
-  }, [spreads, spreadIdx, isTurning, leftPairIdx, canonicalP]);
+  }, [spreads, spreadIdx, isTurning, leftPairIdx, canonicalP, maxVisibleFan]);
 
   const rightFanSpreads = useMemo(() => {
     const arr: Array<{ spread: SpreadPair; depth: number }> = [];
     const minIdx = isTurning ? rightPairIdx + 1 : spreadIdx + 1;
-    const maxIdx = Math.min(spreads.length - 1, minIdx + MAX_VISIBLE_FAN - 1);
+    const maxIdx = Math.min(spreads.length - 1, minIdx + maxVisibleFan - 1);
     for (let s = maxIdx; s >= minIdx; s--) {
       const depth = isTurning ? s - leftPairIdx - canonicalP : s - spreadIdx;
       if (depth <= 0.01) continue;
       arr.push({ spread: spreads[s], depth });
     }
     return arr;
-  }, [spreads, spreadIdx, isTurning, leftPairIdx, rightPairIdx, canonicalP]);
+  }, [spreads, spreadIdx, isTurning, leftPairIdx, rightPairIdx, canonicalP, maxVisibleFan]);
 
   // Effective fanned count on each side for Board Rim visibility & Stepped Floor Shadow
   const leftEffectiveCount = isTurning ? leftPairIdx + canonicalP : spreadIdx;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { SiteSettings } from '../../types/cms';
 
 interface SketchBackdropProps {
@@ -6,52 +6,36 @@ interface SketchBackdropProps {
 }
 
 export function SketchBackdrop({ settings }: SketchBackdropProps) {
-  const [offset, setOffset] = useState({ x: 0, y: 0, scrollY: 0 });
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const layerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
+    const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointerMq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (reducedMq.matches || !finePointerMq.matches) return;
 
-  useEffect(() => {
-    if (reducedMotion) return;
     let raf = 0;
     let targetX = 0;
     let targetY = 0;
-    let targetScroll = window.scrollY;
 
     const flush = () => {
-      setOffset({ x: targetX, y: targetY, scrollY: targetScroll });
+      if (layerRef.current) {
+        layerRef.current.style.transform = `translate3d(${targetX.toFixed(1)}px, ${targetY.toFixed(1)}px, 0) scale(1.04)`;
+      }
       raf = 0;
     };
 
-    const schedule = () => {
+    const onPointerMove = (e: PointerEvent) => {
+      targetX = (e.clientX / window.innerWidth - 0.5) * -14;
+      targetY = (e.clientY / window.innerHeight - 0.5) * -10;
       if (!raf) raf = window.requestAnimationFrame(flush);
     };
 
-    const onPointerMove = (e: PointerEvent) => {
-      targetX = (e.clientX / window.innerWidth - 0.5) * -18;
-      targetY = (e.clientY / window.innerHeight - 0.5) * -14;
-      schedule();
-    };
-
-    const onScroll = () => {
-      targetScroll = Math.min(window.scrollY * 0.04, 48);
-      schedule();
-    };
-
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('scroll', onScroll);
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [reducedMotion]);
+  }, []);
 
   const opacity = Math.max(0.08, Math.min(0.45, Number(settings.backdrop_opacity ?? 0.24)));
 
@@ -59,20 +43,19 @@ export function SketchBackdrop({ settings }: SketchBackdropProps) {
     <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
       {/* Real Rusheru hand-drawn graphite sketch sitting behind the glass UI */}
       <div
-        className="absolute -inset-8 will-change-transform transition-transform duration-300 ease-out"
+        ref={layerRef}
+        className="absolute -inset-6"
         style={{
-          transform: reducedMotion
-            ? 'none'
-            : `translate3d(${offset.x.toFixed(1)}px, ${(offset.y - offset.scrollY).toFixed(1)}px, 0) scale(1.06)`,
+          transform: 'translate3d(0, 0, 0) scale(1.04)',
         }}
       >
         <img
           src={settings.backdrop_sketch_url || './assets/sketch-backdrop.png'}
           alt=""
+          decoding="async"
           className="w-full h-full object-cover object-center"
           style={{
             opacity,
-            filter: 'contrast(1.06) grayscale(18%)',
           }}
         />
       </div>

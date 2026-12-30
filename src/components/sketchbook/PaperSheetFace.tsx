@@ -106,9 +106,11 @@ export function PaperSheetFace({
               objectPosition: cropPos,
             }}
           />
-        ) : fit === 'contain' ? (
+        ) : (
           <div
-            className="w-full h-full flex items-center justify-center p-4 sm:p-6 pointer-events-none select-none"
+            className={`w-full h-full flex items-center justify-center pointer-events-none select-none ${
+              fit === 'contain' ? 'p-3 sm:p-5' : ''
+            }`}
             style={{ backgroundColor: bg }}
           >
             <img
@@ -117,23 +119,12 @@ export function PaperSheetFace({
               draggable={false}
               decoding="async"
               data-pin-nopin="true"
-              className="w-full h-full object-contain pointer-events-none select-none rounded-[4px]"
+              className="w-full h-full object-contain pointer-events-none select-none"
               style={{
                 objectPosition: cropPos,
-                filter: 'drop-shadow(0 2px 8px rgba(18,18,22,0.08))',
               }}
             />
           </div>
-        ) : (
-          <img
-            src={page.image_url}
-            alt={page.title || `Sketchbook page ${page.page_number}`}
-            draggable={false}
-            decoding="async"
-            data-pin-nopin="true"
-            className="w-full h-full object-cover pointer-events-none select-none"
-            style={{ objectPosition: cropPos }}
-          />
         )
       ) : (
         /* Tactile Cold-Press Cotton Paper Stock — no artificial polka dots */

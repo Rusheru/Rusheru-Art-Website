@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import type { AppTab, PublicGalleryItem, ReactionMap, ShopItem, SiteSettings, Sketchbook, ThemeMode } from './types/cms';
 import {
   DEFAULT_SITE_SETTINGS,
@@ -134,7 +134,7 @@ export function App() {
     setActiveTab(tab);
     const nextHash = tab === 'studio' ? '' : `#${tab}`;
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleReactionUpdated = (artworkId: string, counts: ReactionMap) => {
@@ -160,14 +160,12 @@ export function App() {
 
       {/* Main Content Container */}
       <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          >
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+        >
             {activeTab === 'studio' && (
               <StudioHomeView
                 settings={settings}
@@ -222,7 +220,6 @@ export function App() {
               />
             )}
           </motion.div>
-        </AnimatePresence>
       </main>
     </div>
   );

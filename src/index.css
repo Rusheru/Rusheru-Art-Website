@@ -14,7 +14,7 @@
     font-family: var(--font-ui);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    scroll-behavior: smooth;
+    overflow-x: clip;
     text-size-adjust: 100%;
   }
 
@@ -23,7 +23,7 @@
     min-height: 100svh;
     background-color: var(--bg-ground);
     color: var(--ink-primary);
-    overflow-x: hidden;
+    overflow-x: clip;
     line-height: 1.55;
   }
 
@@ -43,6 +43,7 @@
   select,
   textarea {
     font-family: inherit;
+    touch-action: manipulation;
   }
 
   h1,
@@ -304,6 +305,34 @@
 .paper-action-dot:disabled {
   opacity: 0.38;
   cursor: not-allowed;
+}
+
+/* Mobile & coarse-pointer GPU optimization (keeps Android & iOS 60fps) */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  :root {
+    --glass-blur: 10px;
+    --glass-saturate: 135%;
+  }
+
+  .liquid-glass {
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+    backdrop-filter: blur(10px) saturate(135%);
+  }
+
+  .liquid-glass-strong,
+  .liquid-glass-pill {
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+  }
+
+  .paper-circle-chrome {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .paper-fiber-grain {
+    display: none;
+  }
 }
 
 /* Accessibility fallbacks */
