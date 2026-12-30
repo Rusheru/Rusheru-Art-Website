@@ -3,6 +3,7 @@ import type { Sketchbook } from '../../types/cms';
 export const REST_TILT_DEG = 3.2;
 
 const DEG = Math.PI / 180;
+const RAD = 180 / Math.PI;
 
 export function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -78,51 +79,84 @@ export interface AccordionFoldState {
 }
 
 /**
- * Bound hardcover 3D page-turn kinematics between Spread A (left) and Spread B (right)
- * for continuous progress p in [0, 1].
+ * Canonical coupled 3D Accordion Tent-Fold (/\) kinematics between Spread A (left)
+ * and Spread B (right) for continuous progress p in [0, 1].
  *
- * Pages stay firmly bound at the center spine (xA = 0, xB = 0) so the book never
- * splits apart in the middle while dragging or releasing.
+ * Forward turn (k -> k+1): drives p from 0 -> 1.
+ * Backward turn (k+1 -> k): drives p from 1 -> 0 on the exact same pair (k, k+1).
  */
 export function computeAccordionFold(
   rawP: number,
   pageW: number,
-  _fanStep: number,
+  fanStep: number,
 ): AccordionFoldState {
   const p = clamp(rawP, 0, 1);
   const safePageW = Math.max(1, pageW);
+  const bellowsAmp = Math.min(24, safePageW * 0.075);
+  const bellows = Math.sin(Math.PI * p) * bellowsAmp;
 
-  const xA = 0;
-  const xB = 0;
+  const xA = -p * fanStep - bellows;
+  const xB = (1 - p) * fanStep + bellows;
+
+  const p1 = 0.28;
+  const p2 = 0.72;
+  const ridgeGap = 2.5;
+
+  const kAt = (px: number) => {
+    const b = Math.sin(Math.PI * px) * bellowsAmp;
+    const sep = fanStep + 2 * b;
+    return clamp((sep - ridgeGap) / safePageW, 0.08, 0.45);
+  };
+
+  const kNow = kAt(p);
+  const kP1 = kAt(p1);
+  const kP2 = kAt(p2);
+  const cosRest = Math.cos(REST_TILT_DEG * DEG);
 
   let thetaA = 90;
   let thetaB = 90;
   let showARight = false;
   let showBLeft = false;
 
-  if (p < 0.5) {
-    const t = p / 0.5;
-    thetaA = lerp(REST_TILT_DEG, 90, t);
+  if (p < p1) {
+    const t1 = p / p1;
+    const h1 = 1 - t1 * t1 * (3 - 2 * t1);
+    const cosThetaA = kP1 + (cosRest - kP1) * h1;
+    thetaA = Math.acos(clamp(cosThetaA, 0, 1)) * RAD;
     thetaB = 90;
     showARight = true;
     showBLeft = false;
+  } else if (p <= p2) {
+    const u = smoothstep(0, 1, (p - p1) / (p2 - p1));
+    const cosThetaA = (1 - u) * kNow;
+    const cosThetaB = u * kNow;
+    thetaA = Math.acos(clamp(cosThetaA, 0, 1)) * RAD;
+    thetaB = Math.acos(clamp(cosThetaB, 0, 1)) * RAD;
+    showARight = thetaA < 89.7;
+    showBLeft = thetaB < 89.7;
   } else {
-    const t = (p - 0.5) / 0.5;
+    const t3 = (p - p2) / (1 - p2);
+    const h3 = t3 * t3 * (3 - 2 * t3);
+    const cosThetaB = kP2 + (cosRest - kP2) * h3;
     thetaA = 90;
-    thetaB = lerp(90, REST_TILT_DEG, t);
+    thetaB = Math.acos(clamp(cosThetaB, 0, 1)) * RAD;
     showARight = false;
     showBLeft = true;
   }
 
-  const shadeARight = clamp(Math.sin(Math.max(0, thetaA - REST_TILT_DEG) * DEG) * 0.32, 0, 0.32);
-  const shadeBLeft = clamp(Math.sin(Math.max(0, thetaB - REST_TILT_DEG) * DEG) * 0.36, 0, 0.36);
+  const shadeARight = clamp(Math.sin(Math.max(0, thetaA - REST_TILT_DEG) * DEG) * 0.34, 0, 0.34);
+  const shadeBLeft = clamp(Math.sin(Math.max(0, thetaB - REST_TILT_DEG) * DEG) * 0.41, 0, 0.41);
 
-  const castOnRight = showARight ? clamp(Math.sin(thetaA * DEG) * 0.28, 0, 0.28) : 0;
-  const castOnLeft = showBLeft ? clamp(Math.sin(thetaB * DEG) * 0.26, 0, 0.26) : 0;
+  const castOnRight = showARight
+    ? clamp(Math.sin(thetaA * DEG) * 0.32 * (1 - clamp((p - 0.55) / 0.17, 0, 1)), 0, 0.32)
+    : 0;
+  const castOnLeft = showBLeft
+    ? clamp(Math.sin(thetaB * DEG) * 0.28 * clamp((p - 0.28) / 0.17, 0, 1), 0, 0.28)
+    : 0;
 
   const ridgePeakX = showARight
-    ? safePageW * Math.cos(thetaA * DEG)
-    : -safePageW * Math.cos(thetaB * DEG);
+    ? xA + safePageW * Math.cos(thetaA * DEG)
+    : xB - safePageW * Math.cos(thetaB * DEG);
 
   const ridgeLiftRatio = Math.sin(Math.PI * p);
 
