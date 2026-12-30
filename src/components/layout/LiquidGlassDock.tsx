@@ -50,7 +50,7 @@ export function LiquidGlassDock({
       />
 
       {/* Desktop Top Floating iOS Liquid Glass Bar */}
-      <header className="fixed top-4 inset-x-0 z-40 px-4 sm:px-6 pointer-events-none">
+      <header className="fixed top-0 inset-x-0 z-40 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pointer-events-none">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
           {/* Brand Pill */}
           <button
@@ -146,10 +146,10 @@ export function LiquidGlassDock({
       {/* Mobile Bottom Floating iOS Liquid Glass Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 px-2.5 sm:px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1.5 pointer-events-none"
         style={{ transform: 'translate3d(0, 0, 0)' }}
       >
-        <div className="liquid-glass-pill pointer-events-auto grid grid-cols-5 gap-1 p-1.5 max-w-md mx-auto">
+        <div className="liquid-glass-pill pointer-events-auto grid grid-cols-5 gap-0.5 sm:gap-1 p-1.5 max-w-md mx-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -159,7 +159,7 @@ export function LiquidGlassDock({
                 type="button"
                 onClick={() => onSelectTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className="relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full text-[11px] font-medium cursor-pointer touch-manipulation transition-colors duration-150 active:scale-95"
+                className="relative flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-full text-[10px] sm:text-[11px] font-medium cursor-pointer touch-manipulation transition-colors duration-150 active:scale-95"
                 style={{
                   background: isActive ? 'var(--pill-active-bg)' : 'transparent',
                   color: isActive ? 'var(--pill-active-ink)' : 'var(--ink-secondary)',

@@ -24,12 +24,13 @@ interface ShopAuctionViewProps {
   onRefreshShop: () => Promise<void>;
 }
 
-function useNowTick(): number {
+function useNowTick(enabled: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
+    if (!enabled) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [enabled]);
   return now;
 }
 
@@ -51,7 +52,11 @@ function formatCountdown(targetIso: string | null, nowMs: number): { ended: bool
 }
 
 export function ShopAuctionView({ items, loading, settings, onRefreshShop }: ShopAuctionViewProps) {
-  const nowMs = useNowTick();
+  const hasActiveAuction = useMemo(
+    () => items.some((i) => i.bidding_enabled && i.ends_at && new Date(i.ends_at).getTime() > Date.now()),
+    [items],
+  );
+  const nowMs = useNowTick(hasActiveAuction);
   const [modeFilter, setModeFilter] = useState<'all' | 'auction' | 'direct'>('all');
   const [mediumFilter, setMediumFilter] = useState<string>('all');
   const [selectedItem, setSelectedItem] = useState<ShopItem | null>(null);
@@ -299,7 +304,7 @@ export function ShopAuctionView({ items, loading, settings, onRefreshShop }: Sho
               >
                 {/* Crisp Unblurred Artwork */}
                 <div className="relative bg-[#131417] aspect-[4/3] overflow-hidden">
-                  <img src={cover} alt={item.title} className="w-full h-full object-cover" />
+                  <img src={cover} alt={item.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   <div className="absolute top-3.5 left-3.5 flex flex-wrap gap-2">
                     <span className="liquid-glass-pill px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] inline-flex items-center gap-1.5">
                       {item.bidding_enabled ? (

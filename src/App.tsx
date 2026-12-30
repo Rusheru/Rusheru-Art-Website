@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { AppTab, PublicGalleryItem, ReactionMap, ShopItem, SiteSettings, Sketchbook, ThemeMode } from './types/cms';
 import {
@@ -13,11 +13,22 @@ import {
 import { SketchBackdrop } from './components/layout/SketchBackdrop';
 import { LiquidGlassDock } from './components/layout/LiquidGlassDock';
 import { StudioHomeView } from './components/views/StudioHomeView';
-import { GalleryView } from './components/views/GalleryView';
-import { SketchbookView } from './components/views/SketchbookView';
-import { ShopAuctionView } from './components/views/ShopAuctionView';
-import { VerifyCoaView } from './components/views/VerifyCoaView';
-import { AdminCmsView } from './components/views/AdminCmsView';
+
+const GalleryView = lazy(() =>
+  import('./components/views/GalleryView').then((m) => ({ default: m.GalleryView })),
+);
+const SketchbookView = lazy(() =>
+  import('./components/views/SketchbookView').then((m) => ({ default: m.SketchbookView })),
+);
+const ShopAuctionView = lazy(() =>
+  import('./components/views/ShopAuctionView').then((m) => ({ default: m.ShopAuctionView })),
+);
+const VerifyCoaView = lazy(() =>
+  import('./components/views/VerifyCoaView').then((m) => ({ default: m.VerifyCoaView })),
+);
+const AdminCmsView = lazy(() =>
+  import('./components/views/AdminCmsView').then((m) => ({ default: m.AdminCmsView })),
+);
 
 function parseRouteFromLocation(): { tab: AppTab; certNo: string | null; fromQr: boolean } {
   const params = new URLSearchParams(window.location.search);
@@ -160,12 +171,19 @@ export function App() {
 
       {/* Main Content Container */}
       <main className="relative z-10 max-w-6xl mx-auto px-3.5 sm:px-6 pt-20 sm:pt-28">
-        <motion.div
-          key={activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+        <Suspense
+          fallback={
+            <div className="liquid-glass rounded-[28px] p-10 text-center text-sm text-[var(--ink-secondary)]">
+              Loading studio view...
+            </div>
+          }
         >
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          >
             {activeTab === 'studio' && (
               <StudioHomeView
                 settings={settings}
@@ -220,6 +238,7 @@ export function App() {
               />
             )}
           </motion.div>
+        </Suspense>
       </main>
     </div>
   );

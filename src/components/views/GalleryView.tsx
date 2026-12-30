@@ -148,6 +148,8 @@ export function GalleryView({ items, loading, onReactionUpdated }: GalleryViewPr
                     <img
                       src={item.image_url}
                       alt={`${item.title} — ${item.medium ?? 'Hand-drawn artwork'}`}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                     />
                   ) : (
