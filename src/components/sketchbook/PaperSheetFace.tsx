@@ -81,6 +81,10 @@ export function PaperSheetFace({
       ? 'linear-gradient(125deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.08) 58%, rgba(26,24,20,0.06) 100%)'
       : 'linear-gradient(245deg, rgba(255,255,255,0.24) 0%, rgba(242,240,234,0.06) 55%, rgba(22,20,18,0.08) 100%)';
 
+  const isSpreadHalfTitle = Boolean(
+    page?.title && (page.title.includes('(Left)') || page.title.includes('(Right)')),
+  );
+
   const faceContent = (
     <div
       className="relative w-full h-full overflow-hidden select-none"
@@ -88,9 +92,6 @@ export function PaperSheetFace({
         borderRadius: radius,
         backgroundColor: bg,
         boxShadow: cardShadow,
-        WebkitBackfaceVisibility: 'hidden',
-        backfaceVisibility: 'hidden',
-        transform: 'translateZ(0)',
       }}
     >
       {hasArtwork && page?.image_url ? (
@@ -107,22 +108,14 @@ export function PaperSheetFace({
               maxWidth: 'none',
               left: layoutMode === 'spread-left' ? '0%' : '-100%',
               objectPosition: cropPos,
-              WebkitBackfaceVisibility: 'hidden',
-              backfaceVisibility: 'hidden',
-              transform: 'translateZ(0)',
             }}
           />
         ) : (
           <div
             className={`w-full h-full flex items-center justify-center pointer-events-none select-none ${
-              fit === 'contain' ? 'p-3 sm:p-5' : ''
+              fit === 'contain' && !isSpreadHalfTitle ? 'p-2.5 sm:p-4' : ''
             }`}
-            style={{
-              backgroundColor: bg,
-              WebkitBackfaceVisibility: 'hidden',
-              backfaceVisibility: 'hidden',
-              transform: 'translateZ(0)',
-            }}
+            style={{ backgroundColor: bg }}
           >
             <img
               src={page.image_url}
@@ -132,10 +125,11 @@ export function PaperSheetFace({
               data-pin-nopin="true"
               className="w-full h-full object-contain pointer-events-none select-none"
               style={{
-                objectPosition: cropPos,
-                WebkitBackfaceVisibility: 'hidden',
-                backfaceVisibility: 'hidden',
-                transform: 'translateZ(0)',
+                objectPosition: isSpreadHalfTitle
+                  ? side === 'left'
+                    ? 'right center'
+                    : 'left center'
+                  : cropPos,
               }}
             />
           </div>

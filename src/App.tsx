@@ -159,7 +159,7 @@ export function App() {
       />
 
       {/* Main Content Container */}
-      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28">
+      <main className="relative z-10 max-w-6xl mx-auto px-3.5 sm:px-6 pt-20 sm:pt-28">
         <motion.div
           key={activeTab}
           initial={{ opacity: 0, y: 6 }}

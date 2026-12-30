@@ -302,7 +302,9 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
     }, 2400);
   }, []);
 
-  // 2-Stage 3D Spine-Turn & Symmetric Butterfly Open Animation
+  const isMobileBook = viewportSize.w < 768;
+
+  // 2-Stage 3D Spine-Turn & Symmetric Butterfly Open Animation (instant smooth open on mobile)
   const triggerOpenBook = useCallback(
     (targetSpreadOverride?: number) => {
       if (!activeBook) return;
@@ -320,10 +322,16 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
       setActivePopover('none');
       setOpenSubView('book');
       setIsOpen(true);
+
+      if (isMobileBook) {
+        setOpenProgress(1);
+        return;
+      }
+
       setOpenProgress(0);
 
       const start = performance.now();
-      const duration = 600;
+      const duration = 520;
       const step = (now: number) => {
         const t = clamp((now - start) / duration, 0, 1);
         setOpenProgress(t);
@@ -336,10 +344,10 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
       };
       openRafRef.current = requestAnimationFrame(step);
     },
-    [activeBook, spreads.length],
+    [activeBook, spreads.length, isMobileBook],
   );
 
-  // Reverse 2-Stage 3D Butterfly-Close -> Spine-Turn back to Shelf
+  // Reverse 2-Stage 3D Butterfly-Close -> Spine-Turn back to Shelf (instant clean close on mobile)
   const triggerCloseBook = useCallback(() => {
     if (openRafRef.current) cancelAnimationFrame(openRafRef.current);
     if (turnRafRef.current) cancelAnimationFrame(turnRafRef.current);
@@ -348,9 +356,15 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
     setActivePopover('none');
     setOpenSubView('book');
 
+    if (isMobileBook) {
+      setOpenProgress(0);
+      setIsOpen(false);
+      return;
+    }
+
     const startVal = openProgress > 0.02 ? openProgress : 1;
     const start = performance.now();
-    const duration = 500;
+    const duration = 440;
     const step = (now: number) => {
       const t = clamp((now - start) / duration, 0, 1);
       const val = startVal * (1 - t);
@@ -364,9 +378,9 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
       }
     };
     openRafRef.current = requestAnimationFrame(step);
-  }, [openProgress]);
+  }, [openProgress, isMobileBook]);
 
-  // Velocity-Inheriting Spring Turn Animator
+  // Critically-Damped Spring Turn Animator (zero overshoot / zero bounce-back!)
   const animateTurnWithSpring = useCallback(
     (
       dir: 'forward' | 'backward',
@@ -378,21 +392,27 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
       if (turnRafRef.current) cancelAnimationFrame(turnRafRef.current);
       const target = complete ? 1 : 0;
       let currVal = clamp(fromProgress, 0, 1);
-      let currVel = clamp(initialVelocity, -5.5, 5.5);
+      let currVel = clamp(initialVelocity, -4.5, 4.5);
       let lastTime = performance.now();
 
       setTurnDir(dir);
       setTurnProgress(currVal);
 
       const step = (now: number) => {
-        const dt = Math.min(0.04, Math.max(0.001, (now - lastTime) / 1000));
+        const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000));
         lastTime = now;
 
-        const next = stepSpring(currVal, currVel, target, dt, 260, 29);
+        // Critically damped (damping=35 for stiffness=260) prevents bouncing back from 1.0
+        const next = stepSpring(currVal, currVel, target, dt, 260, 35);
         currVal = clamp(next.value, 0, 1);
         currVel = next.velocity;
 
-        if (!next.settled) {
+        const reachedTarget =
+          next.settled ||
+          (complete && currVal >= 0.992) ||
+          (!complete && currVal <= 0.008);
+
+        if (!reachedTarget) {
           setTurnProgress(currVal);
           turnRafRef.current = requestAnimationFrame(step);
         } else {
@@ -645,7 +665,8 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
 
     const now = performance.now();
     const dt = Math.max(1, now - d.lastTime);
-    d.vx = (e.clientX - d.lastX) / dt;
+    const instVx = (e.clientX - d.lastX) / dt;
+    d.vx = d.vx * 0.55 + instVx * 0.45;
     d.lastX = e.clientX;
     d.lastTime = now;
 
@@ -698,21 +719,22 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
     }
 
     const dragSpan = Math.max(120, pageW * 1.15);
+    const vx = performance.now() - d.lastTime > 90 ? 0 : d.vx;
 
     if (d.dir === 'forward') {
-      const shouldCommit = d.progress > 0.24 || d.vx < -0.32;
-      const progressVel = (-d.vx * 1000) / dragSpan;
+      const shouldCommit = d.progress > 0.16 || vx < -0.22;
+      const progressVel = (-vx * 1000) / dragSpan;
       animateTurnWithSpring('forward', d.progress, shouldCommit, progressVel);
     } else if (d.dir === 'backward') {
-      const shouldCommit = d.progress > 0.24 || d.vx > 0.32;
-      const progressVel = (d.vx * 1000) / dragSpan;
+      const shouldCommit = d.progress > 0.16 || vx > 0.22;
+      const progressVel = (vx * 1000) / dragSpan;
       animateTurnWithSpring('backward', d.progress, shouldCommit, progressVel);
     } else if (!d.moved) {
       // Quick tap near outer edges turns page smoothly like Paper on iPad
       const rect = e.currentTarget.getBoundingClientRect();
       const relX = (e.clientX - rect.left) / rect.width;
-      if (relX > 0.72) flipNext();
-      else if (relX < 0.28) flipPrev();
+      if (relX > 0.68) flipNext();
+      else if (relX < 0.32) flipPrev();
     }
   };
 
@@ -1477,13 +1499,78 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
             })}
           </div>
         </div>
+      ) : isMobileBook ? (
+        /* -------------------------------------------------------------------
+           MOBILE GLITCH-FREE 2D HARDWARE-ACCELERATED SPREAD VIEWER
+           (Zero preserve-3d / zero Safari z-fighting / zero white center seam)
+           ------------------------------------------------------------------- */
+        <div
+          className="relative z-10 w-full flex-1 flex flex-col items-center justify-center gap-3 py-2"
+          style={{ touchAction: 'none' }}
+          onPointerDown={handleBookPointerDown}
+          onPointerMove={handleBookPointerMove}
+          onPointerUp={handleBookPointerUp}
+          onPointerCancel={handleBookPointerUp}
+        >
+          <div
+            className="relative overflow-hidden rounded-[18px] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.42)]"
+            style={{
+              width: Math.min(viewportSize.w - 16, 460),
+              height: Math.round((Math.min(viewportSize.w - 16, 460) / 2) * 1.32),
+              backgroundColor: activePalette.boardRimColor,
+              padding: 3,
+            }}
+          >
+            <div
+              className="w-full h-full grid grid-cols-2 rounded-[15px] overflow-hidden"
+              style={{
+                transform:
+                  isTurning
+                    ? `translate3d(${(turnDir === 'forward' ? -turnProgress * 36 : turnProgress * 36).toFixed(1)}px, 0, 0)`
+                    : 'translate3d(0, 0, 0)',
+                opacity: isTurning ? Math.max(0.45, 1 - turnProgress * 0.45) : 1,
+              }}
+            >
+              <div className="w-full h-full overflow-hidden" onDoubleClick={() => setZoomSide('left')}>
+                <PaperSheetFace page={currentSpread.left} side="left" paperTone={paperStock} compact />
+              </div>
+              <div className="w-full h-full overflow-hidden" onDoubleClick={() => setZoomSide('right')}>
+                <PaperSheetFace page={currentSpread.right} side="right" paperTone={paperStock} compact />
+              </div>
+            </div>
+          </div>
+
+          {spreads.length > 1 && (
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={spreadIdx <= 0 || isTurning}
+                onClick={flipPrev}
+                className="ios-btn-glass !min-h-[38px] !px-4 text-xs"
+              >
+                Prev
+              </button>
+              <span className="text-xs font-medium text-[var(--ink-secondary)] tabular-nums">
+                {spreadIdx + 1} / {spreads.length}
+              </span>
+              <button
+                type="button"
+                disabled={spreadIdx >= spreads.length - 1 || isTurning}
+                onClick={flipNext}
+                className="ios-btn-glass !min-h-[38px] !px-4 text-xs"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
         /* -------------------------------------------------------------------
            STATE B & STAGE 2: SYMMETRIC BUTTERFLY OPEN + 3D ACCORDION BOOK (/\)
            ------------------------------------------------------------------- */
         <div
           className="paper-book-scene relative z-10 w-full flex-1 flex items-center justify-center py-3 sm:py-4"
-          style={{ minHeight: pageH + 74, touchAction: 'pan-y' }}
+          style={{ minHeight: pageH + 74, touchAction: 'none' }}
           onPointerDown={handleBookPointerDown}
           onPointerMove={handleBookPointerMove}
           onPointerUp={handleBookPointerUp}
@@ -1693,48 +1780,35 @@ export function SketchbookView({ sketchbooks, loading, isAdmin, onRefresh }: Ske
                 );
               })}
 
-              {/* REST RIGHT PAGE (when not turning) OR REVEALED BASE RIGHT PAGE (spreadB.right when turning) */}
-              {!isTurning ? (
-                <div
-                  onDoubleClick={() => setZoomSide('right')}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: pageW,
-                    height: pageH,
-                    transformOrigin: 'left center',
-                    transform: `translate3d(0, 0, 0) rotateY(${-REST_TILT_DEG}deg)`,
-                  }}
-                >
-                  <PaperSheetFace page={currentSpread.right} side="right" paperTone={paperStock} />
-                </div>
-              ) : (
-                spreadB && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: pageW,
-                      height: pageH,
-                      transformOrigin: 'left center',
-                      WebkitBackfaceVisibility: 'hidden',
-                      backfaceVisibility: 'hidden',
-                      transform: `translate3d(${fold.xB.toFixed(1)}px, 0, ${(-3 - (1 - canonicalP) * 5).toFixed(2)}px) rotateY(${-REST_TILT_DEG}deg)`,
-                    }}
-                  >
-                    <PaperSheetFace
-                      page={spreadB.right}
-                      side="right"
-                      paperTone={paperStock}
-                      stackDim={(1 - canonicalP) * 0.03}
-                      castShadow={fold.castOnRight > 0.005 ? 'from-left' : 'none'}
-                      castShadowOpacity={fold.castOnRight}
-                    />
-                  </div>
-                )
-              )}
+              {/* STABLE RIGHT BASE PAGE (never unmounts on flip end -> zero Safari flicker!) */}
+              <div
+                onDoubleClick={() => {
+                  if (!isTurning) setZoomSide('right');
+                }}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: pageW,
+                  height: pageH,
+                  transformOrigin: 'left center',
+                  WebkitBackfaceVisibility: 'hidden',
+                  backfaceVisibility: 'hidden',
+                  transform:
+                    isTurning && spreadB
+                      ? `translate3d(${fold.xB.toFixed(1)}px, 0, ${(-3 - (1 - canonicalP) * 5).toFixed(2)}px) rotateY(${-REST_TILT_DEG}deg)`
+                      : `translate3d(0, 0, 0) rotateY(${-REST_TILT_DEG}deg)`,
+                }}
+              >
+                <PaperSheetFace
+                  page={isTurning && spreadB ? spreadB.right : currentSpread.right}
+                  side="right"
+                  paperTone={paperStock}
+                  stackDim={isTurning && spreadB ? (1 - canonicalP) * 0.03 : 0}
+                  castShadow={isTurning && spreadB && fold.castOnRight > 0.005 ? 'from-left' : 'none'}
+                  castShadowOpacity={isTurning && spreadB ? fold.castOnRight : 0}
+                />
+              </div>
             </div>
 
             {/* ===============================================================
